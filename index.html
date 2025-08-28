@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Stoichiometry Toolkit — Single File (PT Top, Full Layout)</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --card:#10151b;
+    --muted:#9aa4b2;
+    --accent1:#0ab4eb;
+    --accent2:#01264e;
+    --tile-bg:#141821;
+    --tile-hover:#101827;
+    --bar-alkali:#ff6b88;
+    --bar-alkaline:#4fb8ff;
+    --bar-transition:#ffb86b;
+    --bar-posttransition:#9b7bff;
+    --bar-metalloid:#36d7b7;
+    --bar-nonmetal:#66e0ff;
+    --bar-halogen:#ff7a7a;
+    --bar-noble:#6ad07a;
+    --bar-lanth:#f7b267;
+    --bar-act:#f08f4a;
+    --shadow: 0 6px 20px rgba(2,6,23,0.6);
+    --glass: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  }
+
+  html,body{height:100%;margin:0;background:var(--bg);color:#e6eef6;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+  header{
+    background: linear-gradient(90deg,var(--accent1),var(--accent2));
+    padding:18px 20px;
+    font-weight:700;
+    font-size:20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  header h1{margin:0;font-size:1.25rem;color:white;}
+  .wrap{max-width:1200px;margin:22px auto;padding:0 16px;}
+
+  .panel{
+    background:var(--card);
+    border-radius:12px;
+    padding:16px;
+    box-shadow:var(--shadow);
+  }
+  .panel h2{margin:0 0 8px 0;color:var(--accent1);}
+  .row{display:flex;gap:8px;margin-top:10px;align-items:center;}
+  .col{display:flex;flex-direction:column;gap:8px;}
+  input[type="text"], input[type="number"], select, textarea{
+    background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:inherit;font-size:14px;
+  }
+  button{
+    background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    border:none;padding:10px 12px;border-radius:8px;color:#06111a;font-weight:700;cursor:pointer;
+  }
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:600;}
+  .output{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:8px;padding:12px;margin-top:10px;color:#dff6ff;font-weight:700;font-size:14px;
+  }
+
+  .pt-container{margin-bottom:24px;}
+  .pt-panel{display:flex;flex-direction:column;gap:12px;}
+  .pt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pt-controls{display:flex;gap:8px;align-items:center;}
+  .pt-search{flex:1;display:flex;gap:8px;align-items:center;}
+  .pt-grid{
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    padding:12px;border-radius:12px; overflow:auto;
+  }
+
+  .pt-main{
+    display:grid;
+    grid-template-columns: repeat(18, minmax(44px, 1fr));
+    grid-auto-rows: 84px;
+    gap:8px;
+  }
+
+  .element{
+    background:var(--tile-bg);
+    border-radius:8px;padding:8px;position:relative;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s;
+    min-width:0;
+    overflow:hidden;
+  }
+  .element:hover{transform:translateY(-6px);background:var(--tile-hover);}
+  .el-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+  .el-symbol{font-size:28px;font-weight:800;line-height:1;}
+  .el-name{font-size:12px;color:var(--muted);margin-top:6px;}
+  .el-mass{font-size:11px;color:var(--muted);text-align:right;}
+  .el-bar{position:absolute;left:8px;right:8px;height:4px;bottom:8px;border-radius:3px;opacity:0.98;}
+  .cat-alkali{--bar:var(--bar-alkali);} 
+  .cat-alkaline{--bar:var(--bar-alkaline);} 
+  .cat-transition{--bar:var(--bar-transition);} 
+  .cat-post{--bar:var(--bar-posttransition);} 
+  .cat-metalloid{--bar:var(--bar-metalloid);} 
+  .cat-nonmetal{--bar:var(--bar-nonmetal);} 
+  .cat-halogen{--bar:var(--bar-halogen);} 
+  .cat-noble{--bar:var(--bar-noble);} 
+  .cat-lanth{--bar:var(--bar-lanth);} 
+  .cat-act{--bar:var(--bar-act);} 
+  .el-bar{background:var(--bar);}
+
+.pt-series{display:grid;grid-template-columns:repeat(15, minmax(40px, 1fr));gap:8px;margin-top:14px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);}
+
+.element.highlight{outline:3px solid rgba(10,180,235,0.14);box-shadow:0 8px 32px rgba(10,180,235,0.06);}
+
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:60;}
+.modal{width:100%;max-width:760px;background:var(--card);padding:20px;border-radius:12px;box-shadow:var(--shadow);}
+.modal .row{align-items:flex-start;}
+.close-btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer;}
+
+.footer{color:var(--muted);font-size:13px;text-align:center;margin-top:18px;}
+
+@media (max-width:980px){
+  .pt-main{grid-auto-rows:72px;}
+}
+
+.pt-main { grid-template-columns: repeat(18, minmax(50px, 1fr)); grid-auto-rows: 80px; gap: 8px; }
+.element { border-radius:8px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:4px; transition: transform .18s ease, box-shadow .18s ease; }
+.element:hover { transform:translateY(-6px) scale(1.04); box-shadow:0 8px 20px rgba(0,0,0,.5); }
+.el-symbol { font-size:20px; font-weight:bold; }
+.el-name { font-size:12px; color:var(--muted); }
+
+@media (max-width:900px){
+  .pt-main { grid-template-columns: repeat(9, minmax(50px,1fr)); grid-auto-rows:70px; }
+}
+@media (max-width:600px){
+  .pt-main { grid-template-columns: repeat(6, minmax(50px,1fr)); }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stoichiometry Toolkit</h1>
+</header>
+
+<div class="wrap">
+  
+  <section class="pt-container">
+    <div class="panel pt-panel">
+      <div class="pt-head">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <strong style="font-size:18px">Periodic Table</strong>
+          <div style="color:var(--muted);font-size:13px">Click an element for details</div>
+        </div>
+        <div class="pt-controls">
+          <input id="ptSearch" placeholder="Search element (H, 1, Oxygen)" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit" />
+          <button onclick="clearHighlights()" class="ghost">Clear</button>
+        </div>
+      </div>
+
+      <div class="pt-grid">
+        <div class="pt-main" id="ptMain"></div>
+
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">Lanthanides</div>
+        <div class="pt-series" id="ptLan"></div>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">Actinides</div>
+        <div class="pt-series" id="ptAct"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="calc-section" style="width:100%;max-width:1200px;margin:auto;">
+    <div class="panel">
+      <h2>Molecular Mass & Conversions</h2>
+
+      <label>Formula (supports nested parentheses and hydrates: use '.' or '·')</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="formulaInput" type="text" placeholder="e.g. CuSO4.5H2O or C6H12O6" style="flex:1;min-width:180px;" />
+        <button onclick="doMolarMass()">Calc</button>
+      </div>
+      <div id="molarMassResult" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Mass ↔ Moles</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="mm_input_formula" type="text" placeholder="Formula (e.g. NaCl)" style="min-width:180px;"/>
+        <input id="mm_input_mass" type="number" placeholder="Mass (g)"/>
+        <button onclick="calcMassToMoles()">Calc</button>
+      </div>
+      <div id="mm_output" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Concentration (M)</h2>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <input id="conc_moles" type="number" placeholder="Moles (mol)" style="min-width:140px;"/>
+        <input id="conc_volume" type="number" placeholder="Volume (L)" style="min-width:140px;"/>
+        <button onclick="calcMolarity()">Calc M</button>
+      </div>
+      <div id="conc_output" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Empirical Formula</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="emp_formula" type="text" placeholder="Enter formula (or percent input below)" style="min-width:220px;"/>
+        <button onclick="calcEmpiricalFromFormula()">From formula</button>
+      </div>
+      <div style="margin-top:8px;">Or enter percent composition as `C:40;H:6.7;O:53.3`</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <input id="emp_percent" type="text" placeholder="e.g. C:40;H:6.7;O:53.3" style="min-width:240px;"/>
+        <button onclick="calcEmpiricalFromPercent()">From %</button>
+      </div>
+      <div id="emp_output" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Stoichiometry Solver</h2>
+      <div>Enter a balanced equation (e.g. <em>2 H2 + O2 -> 2 H2O</em>)</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <input id="eq_input" type="text" placeholder="Balanced equation" style="flex:1;min-width:220px;"/>
+        <button onclick="parseEquationUI()">Parse</button>
+      </div>
+
+      <div id="stoich_dynamic" style="margin-top:10px"></div>
+      <div id="stoich_output" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Percent Yield</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="theoreticalMass" type="number" placeholder="Theoretical mass (g)" />
+        <input id="actualMass" type="number" placeholder="Actual mass (g)" />
+        <button onclick="calcPercentYield()">Calc % Yield</button>
+      </div>
+      <div id="yield_output" class="output" style="display:none"></div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.04)">
+
+      <h2>Atomic Amounts & Avogadro</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="aa_formula" type="text" placeholder="Formula (e.g. H2O)" style="min-width:180px;"/>
+        <input id="aa_mass" type="number" placeholder="Mass (g)" />
+        <button onclick="calcAtoms()">Calc atoms</button>
+      </div>
+      <div id="aa_output" class="output" style="display:none"></div>
+
+      <div class="footer">Tip: use the periodic table above — click an element to insert its symbol into any formula field.</div>
+    </div>
+  </section>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+const PERIODIC = [
+{num:1,sym:"H",name:"Hydrogen",mass:1.008,group:1,period:1,cat:"nonmetal"},
+{num:2,sym:"He",name:"Helium",mass:4.0026,group:18,period:1,cat:"noble"},
+{num:3,sym:"Li",name:"Lithium",mass:6.94,group:1,period:2,cat:"alkali"},
+{num:4,sym:"Be",name:"Beryllium",mass:9.0122,group:2,period:2,cat:"alkaline"},
+{num:5,sym:"B",name:"Boron",mass:10.81,group:13,period:2,cat:"metalloid"},
+{num:6,sym:"C",name:"Carbon",mass:12.011,group:14,period:2,cat:"nonmetal"},
+{num:7,sym:"N",name:"Nitrogen",mass:14.007,group:15,period:2,cat:"nonmetal"},
+{num:8,sym:"O",name:"Oxygen",mass:15.999,group:16,period:2,cat:"nonmetal"},
+{num:9,sym:"F",name:"Fluorine",mass:18.998,group:17,period:2,cat:"halogen"},
+{num:10,sym:"Ne",name:"Neon",mass:20.180,group:18,period:2,cat:"noble"},
+{num:11,sym:"Na",name:"Sodium",mass:22.990,group:1,period:3,cat:"alkali"},
+{num:12,sym:"Mg",name:"Magnesium",mass:24.305,group:2,period:3,cat:"alkaline"},
+{num:13,sym:"Al",name:"Aluminium",mass:26.982,group:13,period:3,cat:"post"},
+{num:14,sym:"Si",name:"Silicon",mass:28.085,group:14,period:3,cat:"metalloid"},
+{num:15,sym:"P",name:"Phosphorus",mass:30.974,group:15,period:3,cat:"nonmetal"},
+{num:16,sym:"S",name:"Sulfur",mass:32.06,group:16,period:3,cat:"nonmetal"},
+{num:17,sym:"Cl",name:"Chlorine",mass:35.45,group:17,period:3,cat:"halogen"},
+{num:18,sym:"Ar",name:"Argon",mass:39.948,group:18,period:3,cat:"noble"},
+{num:19,sym:"K",name:"Potassium",mass:39.098,group:1,period:4,cat:"alkali"},
+{num:20,sym:"Ca",name:"Calcium",mass:40.078,group:2,period:4,cat:"alkaline"},
+{num:21,sym:"Sc",name:"Scandium",mass:44.956,group:3,period:4,cat:"transition"},
+{num:22,sym:"Ti",name:"Titanium",mass:47.867,group:4,period:4,cat:"transition"},
+{num:23,sym:"V",name:"Vanadium",mass:50.942,group:5,period:4,cat:"transition"},
+{num:24,sym:"Cr",name:"Chromium",mass:51.996,group:6,period:4,cat:"transition"},
+{num:25,sym:"Mn",name:"Manganese",mass:54.938,group:7,period:4,cat:"transition"},
+{num:26,sym:"Fe",name:"Iron",mass:55.845,group:8,period:4,cat:"transition"},
+{num:27,sym:"Co",name:"Cobalt",mass:58.933,group:9,period:4,cat:"transition"},
+{num:28,sym:"Ni",name:"Nickel",mass:58.693,group:10,period:4,cat:"transition"},
+{num:29,sym:"Cu",name:"Copper",mass:63.546,group:11,period:4,cat:"transition"},
+{num:30,sym:"Zn",name:"Zinc",mass:65.38,group:12,period:4,cat:"transition"},
+{num:31,sym:"Ga",name:"Gallium",mass:69.723,group:13,period:4,cat:"post"},
+{num:32,sym:"Ge",name:"Germanium",mass:72.630,group:14,period:4,cat:"metalloid"},
+{num:33,sym:"As",name:"Arsenic",mass:74.922,group:15,period:4,cat:"metalloid"},
+{num:34,sym:"Se",name:"Selenium",mass:78.971,group:16,period:4,cat:"nonmetal"},
+{num:35,sym:"Br",name:"Bromine",mass:79.904,group:17,period:4,cat:"halogen"},
+{num:36,sym:"Kr",name:"Krypton",mass:83.798,group:18,period:4,cat:"noble"},
+{num:37,sym:"Rb",name:"Rubidium",mass:85.468,group:1,period:5,cat:"alkali"},
+{num:38,sym:"Sr",name:"Strontium",mass:87.62,group:2,period:5,cat:"alkaline"},
+{num:39,sym:"Y",name:"Yttrium",mass:88.906,group:3,period:5,cat:"transition"},
+{num:40,sym:"Zr",name:"Zirconium",mass:91.224,group:4,period:5,cat:"transition"},
+{num:41,sym:"Nb",name:"Niobium",mass:92.906,group:5,period:5,cat:"transition"},
+{num:42,sym:"Mo",name:"Molybdenum",mass:95.95,group:6,period:5,cat:"transition"},
+{num:43,sym:"Tc",name:"Technetium",mass:98,group:7,period:5,cat:"transition"},
+{num:44,sym:"Ru",name:"Ruthenium",mass:101.07,group:8,period:5,cat:"transition"},
+{num:45,sym:"Rh",name:"Rhodium",mass:102.91,group:9,period:5,cat:"transition"},
+{num:46,sym:"Pd",name:"Palladium",mass:106.42,group:10,period:5,cat:"transition"},
+{num:47,sym:"Ag",name:"Silver",mass:107.87,group:11,period:5,cat:"transition"},
+{num:48,sym:"Cd",name:"Cadmium",mass:112.41,group:12,period:5,cat:"transition"},
+{num:49,sym:"In",name:"Indium",mass:114.82,group:13,period:5,cat:"post"},
+{num:50,sym:"Sn",name:"Tin",mass:118.71,group:14,period:5,cat:"post"},
+{num:51,sym:"Sb",name:"Antimony",mass:121.76,group:15,period:5,cat:"post"},
+{num:52,sym:"Te",name:"Tellurium",mass:127.60,group:16,period:5,cat:"metalloid"},
+{num:53,sym:"I",name:"Iodine",mass:126.90,group:17,period:5,cat:"halogen"},
+{num:54,sym:"Xe",name:"Xenon",mass:131.29,group:18,period:5,cat:"noble"},
+{num:55,sym:"Cs",name:"Caesium",mass:132.91,group:1,period:6,cat:"alkali"},
+{num:56,sym:"Ba",name:"Barium",mass:137.33,group:2,period:6,cat:"alkaline"},
+{num:57,sym:"La",name:"Lanthanum",mass:138.91,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:58,sym:"Ce",name:"Cerium",mass:140.12,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:59,sym:"Pr",name:"Praseodymium",mass:140.91,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:60,sym:"Nd",name:"Neodymium",mass:144.24,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:61,sym:"Pm",name:"Promethium",mass:145,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:62,sym:"Sm",name:"Samarium",mass:150.36,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:63,sym:"Eu",name:"Europium",mass:151.96,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:64,sym:"Gd",name:"Gadolinium",mass:157.25,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:65,sym:"Tb",name:"Terbium",mass:158.93,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:66,sym:"Dy",name:"Dysprosium",mass:162.50,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:67,sym:"Ho",name:"Holmium",mass:164.93,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:68,sym:"Er",name:"Erbium",mass:167.26,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:69,sym:"Tm",name:"Thulium",mass:168.93,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:70,sym:"Yb",name:"Ytterbium",mass:173.05,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:71,sym:"Lu",name:"Lutetium",mass:174.97,group:null,period:6,cat:"lanth",series:"lanth"},
+{num:72,sym:"Hf",name:"Hafnium",mass:178.49,group:4,period:6,cat:"transition"},
+{num:73,sym:"Ta",name:"Tantalum",mass:180.95,group:5,period:6,cat:"transition"},
+{num:74,sym:"W",name:"Tungsten",mass:183.84,group:6,period:6,cat:"transition"},
+{num:75,sym:"Re",name:"Rhenium",mass:186.21,group:7,period:6,cat:"transition"},
+{num:76,sym:"Os",name:"Osmium",mass:190.23,group:8,period:6,cat:"transition"},
+{num:77,sym:"Ir",name:"Iridium",mass:192.22,group:9,period:6,cat:"transition"},
+{num:78,sym:"Pt",name:"Platinum",mass:195.08,group:10,period:6,cat:"transition"},
+{num:79,sym:"Au",name:"Gold",mass:196.97,group:11,period:6,cat:"transition"},
+{num:80,sym:"Hg",name:"Mercury",mass:200.59,group:12,period:6,cat:"transition"},
+{num:81,sym:"Tl",name:"Thallium",mass:204.38,group:13,period:6,cat:"post"},
+{num:82,sym:"Pb",name:"Lead",mass:207.2,group:14,period:6,cat:"post"},
+{num:83,sym:"Bi",name:"Bismuth",mass:208.98,group:15,period:6,cat:"post"},
+{num:84,sym:"Po",name:"Polonium",mass:209,group:16,period:6,cat:"post"},
+{num:85,sym:"At",name:"Astatine",mass:210,group:17,period:6,cat:"halogen"},
+{num:86,sym:"Rn",name:"Radon",mass:222,group:18,period:6,cat:"noble"},
+{num:87,sym:"Fr",name:"Francium",mass:223,group:1,period:7,cat:"alkali"},
+{num:88,sym:"Ra",name:"Radium",mass:226,group:2,period:7,cat:"alkaline"},
+{num:89,sym:"Ac",name:"Actinium",mass:227,group:null,period:7,cat:"act",series:"act"},
+{num:90,sym:"Th",name:"Thorium",mass:232.04,group:null,period:7,cat:"act",series:"act"},
+{num:91,sym:"Pa",name:"Protactinium",mass:231.04,group:null,period:7,cat:"act",series:"act"},
+{num:92,sym:"U",name:"Uranium",mass:238.03,group:null,period:7,cat:"act",series:"act"},
+{num:93,sym:"Np",name:"Neptunium",mass:237,group:null,period:7,cat:"act",series:"act"},
+{num:94,sym:"Pu",name:"Plutonium",mass:244,group:null,period:7,cat:"act",series:"act"},
+{num:95,sym:"Am",name:"Americium",mass:243,group:null,period:7,cat:"act",series:"act"},
+{num:96,sym:"Cm",name:"Curium",mass:247,group:null,period:7,cat:"act",series:"act"},
+{num:97,sym:"Bk",name:"Berkelium",mass:247,group:null,period:7,cat:"act",series:"act"},
+{num:98,sym:"Cf",name:"Californium",mass:251,group:null,period:7,cat:"act",series:"act"},
+{num:99,sym:"Es",name:"Einsteinium",mass:252,group:null,period:7,cat:"act",series:"act"},
+{num:100,sym:"Fm",name:"Fermium",mass:257,group:null,period:7,cat:"act",series:"act"},
+{num:101,sym:"Md",name:"Mendelevium",mass:258,group:null,period:7,cat:"act",series:"act"},
+{num:102,sym:"No",name:"Nobelium",mass:259,group:null,period:7,cat:"act",series:"act"},
+{num:103,sym:"Lr",name:"Lawrencium",mass:266,group:null,period:7,cat:"act",series:"act"},
+{num:104,sym:"Rf",name:"Rutherfordium",mass:267,group:4,period:7,cat:"transition"},
+{num:105,sym:"Db",name:"Dubnium",mass:268,group:5,period:7,cat:"transition"},
+{num:106,sym:"Sg",name:"Seaborgium",mass:269,group:6,period:7,cat:"transition"},
+{num:107,sym:"Bh",name:"Bohrium",mass:270,group:7,period:7,cat:"transition"},
+{num:108,sym:"Hs",name:"Hassium",mass:269,group:8,period:7,cat:"transition"},
+{num:109,sym:"Mt",name:"Meitnerium",mass:278,group:9,period:7,cat:"transition"},
+{num:110,sym:"Ds",name:"Darmstadtium",mass:281,group:10,period:7,cat:"transition"},
+{num:111,sym:"Rg",name:"Roentgenium",mass:282,group:11,period:7,cat:"transition"},
+{num:112,sym:"Cn",name:"Copernicium",mass:285,group:12,period:7,cat:"transition"},
+{num:113,sym:"Nh",name:"Nihonium",mass:286,group:13,period:7,cat:"post"},
+{num:114,sym:"Fl",name:"Flerovium",mass:289,group:14,period:7,cat:"post"},
+{num:115,sym:"Mc",name:"Moscovium",mass:290,group:15,period:7,cat:"post"},
+{num:116,sym:"Lv",name:"Livermorium",mass:293,group:16,period:7,cat:"post"},
+{num:117,sym:"Ts",name:"Tennessine",mass:294,group:17,period:7,cat:"halogen"},
+{num:118,sym:"Og",name:"Oganesson",mass:294,group:18,period:7,cat:"noble"}
+];
+
+function catToClass(cat){
+  switch(cat){
+    case "alkali": return "cat-alkali";
+    case "alkaline": return "cat-alkaline";
+    case "transition": return "cat-transition";
+    case "post": return "cat-post";
+    case "metalloid": return "cat-metalloid";
+    case "nonmetal": return "cat-nonmetal";
+    case "halogen": return "cat-halogen";
+    case "noble": return "cat-noble";
+    case "lanth": return "cat-lanth";
+    case "act": return "cat-act";
+    default: return "";
+  }
+}
+
+const ptMain = document.getElementById('ptMain');
+const ptLan = document.getElementById('ptLan');
+const ptAct = document.getElementById('ptAct');
+
+function buildPT(){
+  ptMain.innerHTML=''; ptLan.innerHTML=''; ptAct.innerHTML='';
+  PERIODIC.forEach(el=>{
+    if(el.series === 'lanth' || el.series === 'act') return;
+    const div = document.createElement('div');
+    div.className = `element ${catToClass(el.cat)}`;
+    div.dataset.sym = el.sym;
+    div.dataset.num = el.num;
+    div.innerHTML = `
+      <div class="el-top"><div>${el.num}</div><div style="opacity:0.85">${el.name.length>10?el.name.slice(0,10)+"...":""}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
+        <div>
+          <div class="el-symbol">${el.sym}</div>
+          <div class="el-name">${el.name}</div>
+        </div>
+        <div class="el-mass">${el.mass}</div>
+      </div>
+      <div class="el-bar" style="background:var(--bar);"></div>
+    `;
+    if(el.group){ div.style.gridRow = el.period; div.style.gridColumn = el.group; } else { div.style.gridRow = el.period; div.style.gridColumn = 18; }
+    const bar = getBarColorForCategory(el.cat);
+    div.style.setProperty('--bar', bar);
+    div.addEventListener('click', ()=> openElementModal(el));
+    ptMain.appendChild(div);
+  });
+
+  PERIODIC.filter(e=>e.series==='lanth').forEach(el=>{
+    const d = document.createElement('div');
+    d.className = `element ${catToClass(el.cat)}`;
+    d.style.minHeight = '64px';
+    d.innerHTML = `<div class="el-top"><div>${el.num}</div></div><div class="el-symbol">${el.sym}</div><div class="el-name">${el.name}</div><div class="el-bar"></div>`;
+    d.style.setProperty('--bar', getBarColorForCategory(el.cat));
+    d.addEventListener('click', ()=> openElementModal(el));
+    ptLan.appendChild(d);
+  });
+  PERIODIC.filter(e=>e.series==='act').forEach(el=>{
+    const d = document.createElement('div');
+    d.className = `element ${catToClass(el.cat)}`;
+    d.style.minHeight = '64px';
+    d.innerHTML = `<div class="el-top"><div>${el.num}</div></div><div class="el-symbol">${el.sym}</div><div class="el-name">${el.name}</div><div class="el-bar"></div>`;
+    d.style.setProperty('--bar', getBarColorForCategory(el.cat));
+    d.addEventListener('click', ()=> openElementModal(el));
+    ptAct.appendChild(d);
+  });
+}
+function getBarColorForCategory(cat){
+  switch(cat){
+    case "alkali": return getComputedStyle(document.documentElement).getPropertyValue('--bar-alkali');
+    case "alkaline": return getComputedStyle(document.documentElement).getPropertyValue('--bar-alkaline');
+    case "transition": return getComputedStyle(document.documentElement).getPropertyValue('--bar-transition');
+    case "post": return getComputedStyle(document.documentElement).getPropertyValue('--bar-posttransition');
+    case "metalloid": return getComputedStyle(document.documentElement).getPropertyValue('--bar-metalloid');
+    case "nonmetal": return getComputedStyle(document.documentElement).getPropertyValue('--bar-nonmetal');
+    case "halogen": return getComputedStyle(document.documentElement).getPropertyValue('--bar-halogen');
+    case "noble": return getComputedStyle(document.documentElement).getPropertyValue('--bar-noble');
+    case "lanth": return getComputedStyle(document.documentElement).getPropertyValue('--bar-lanth');
+    case "act": return getComputedStyle(document.documentElement).getPropertyValue('--bar-act');
+    default: return '#334155';
+  }
+}
+buildPT();
+
+const ptSearch = document.getElementById('ptSearch');
+ptSearch.addEventListener('input', (e)=>{
+  const q = e.target.value.trim().toLowerCase();
+  clearHighlights();
+  if(!q) return;
+  PERIODIC.forEach(el=>{
+    if(el.sym.toLowerCase()===q || el.name.toLowerCase().includes(q) || String(el.num)===q){
+      document.querySelectorAll(`.element`).forEach(tile=>{
+        if(tile.dataset.sym === el.sym) tile.classList.add('highlight'), tile.scrollIntoView({behavior:'smooth',block:'center'});
+      });
+    }
+  });
+});
+function clearHighlights(){ document.querySelectorAll('.element.highlight').forEach(x=>x.classList.remove('highlight')); }
+
+function openElementModal(el){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="modal-back" id="modalBack">
+      <div class="modal" role="dialog">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:72px;height:72px;border-radius:8px;background:var(--tile-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+              <div style="font-size:28px;font-weight:800">${el.sym}</div>
+              <div style="font-size:12px;color:var(--muted)">${el.num}</div>
+            </div>
+            <div>
+              <div style="font-size:18px;font-weight:700">${el.name} (${el.sym})</div>
+              <div style="color:var(--muted);margin-top:6px">Atomic mass: ${el.mass} g·mol⁻¹ • Category: ${el.cat}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="close-btn" onclick="closeModal()">Close</button>
+            <button onclick="insertSymbolIntoActive('${el.sym}')" style="background:linear-gradient(90deg,var(--accent1),var(--accent2));border:none;padding:8px 10px;border-radius:8px;font-weight:700">Insert</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
+          <div>
+            <strong>Atomic number:</strong> ${el.num}<br/>
+            <strong>Standard atomic weight:</strong> ${el.mass}<br/>
+            <strong>Period:</strong> ${el.period} • <strong>Group:</strong> ${el.group || '-'}
+          </div>
+          <div>
+            <strong>Suggested uses:</strong><br/>
+            Click <em>Insert</em> to place the symbol into the active formula input (formula, mass->moles, stoichiometry).
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `;
+  document.getElementById('modalBack').addEventListener('click', (ev)=>{ if(ev.target.id==='modalBack') closeModal(); });
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML = ''; }
+function insertSymbolIntoActive(symbol){
+  const preferred = ['formulaInput','mm_input_formula','emp_formula','aa_formula'];
+  let inserted = false;
+  for(const id of preferred){
+    const el = document.getElementById(id);
+    if(el && document.activeElement === el){
+      const start = el.selectionStart || 0;
+      const end = el.selectionEnd || 0;
+      const val = el.value;
+      el.value = val.slice(0,start) + symbol + val.slice(end);
+      el.focus();
+      el.selectionStart = el.selectionEnd = start + symbol.length;
+      inserted = true; break;
+    }
+  }
+  if(!inserted){
+    const f = document.getElementById('formulaInput');
+    f.value = f.value + symbol;
+    f.focus();
+  }
+  closeModal();
+}
+
+function parseFormula(formula){
+  if(!formula || typeof formula !== 'string') return {};
+  formula = formula.replace(/\s+/g,'');
+  const parts = formula.split(/[\.\u00B7·]/);
+  const total = {};
+  for(let part of parts){
+    if(!part) continue;
+    let multiplier = 1;
+    const m = part.match(/^(\d+)(.+)$/);
+    if(m){ multiplier = parseInt(m[1],10); part = m[2]; }
+    const tokenRegex = /([A-Z][a-z]?|\(|\)|\d+)/g;
+    const tokens = part.match(tokenRegex) || [];
+    let i = 0;
+    function parseGroup(){
+      const comp = {};
+      while(i < tokens.length){
+        const tk = tokens[i++];
+        if(tk === ')') break;
+        if(tk === '('){
+          const subgroup = parseGroup();
+          const next = (tokens[i] && /^\d+$/.test(tokens[i])) ? parseInt(tokens[i++],10) : 1;
+          for(const el in subgroup) comp[el] = (comp[el]||0) + subgroup[el]*next;
+        } else if(/^[A-Z][a-z]?$/.test(tk)){
+          const el = tk;
+          const next = (tokens[i] && /^\d+$/.test(tokens[i])) ? parseInt(tokens[i++],10) : 1;
+          comp[el] = (comp[el]||0) + next;
+        }
+      }
+      return comp;
+    }
+    i = 0;
+    const compPart = parseGroup();
+    for(const el in compPart) total[el] = (total[el]||0) + compPart[el]*multiplier;
+  }
+  return total;
+}
+
+function molarMassFromComp(comp){
+  let mass = 0;
+  for(const el in comp){
+    const data = PERIODIC.find(d => d.sym === el);
+    if(!data) throw new Error('Element not found: ' + el);
+    mass += data.mass * comp[el];
+  }
+  return mass;
+}
+
+function gcd(a,b){ if(!b) return a; return gcd(b, a % b); }
+function gcdArray(arr){ if(!arr.length) return 1; return arr.reduce((a,b)=>gcd(a,b)); }
+
+function doMolarMass(){
+  const f = document.getElementById('formulaInput').value.trim();
+  if(!f) return alert('Enter a formula');
+  try{
+    const comp = parseFormula(f);
+    const mm = molarMassFromComp(comp);
+    const out = document.getElementById('molarMassResult');
+    out.style.display = 'block';
+    out.innerHTML = `<div>Molar mass of <strong>${f}</strong>: ${mm.toFixed(4)} g·mol⁻¹</div>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted)">${Object.entries(comp).map(([k,v])=>k+': '+v).join(' • ')}</div>`;
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function calcMassToMoles(){
+  const f = document.getElementById('mm_input_formula').value.trim();
+  const m = parseFloat(document.getElementById('mm_input_mass').value);
+  if(!f || isNaN(m)) return alert('Enter formula and mass');
+  try{
+    const comp = parseFormula(f);
+    const mm = molarMassFromComp(comp);
+    const n = m / mm;
+    const out = document.getElementById('mm_output');
+    out.style.display = 'block';
+    out.innerHTML = `${m} g of ${f} = <strong>${n.toPrecision(6)}</strong> mol (Molar mass = ${mm.toFixed(4)} g·mol⁻¹)`;
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function calcMolarity(){
+  const n = parseFloat(document.getElementById('conc_moles').value);
+  const v = parseFloat(document.getElementById('conc_volume').value);
+  if(isNaN(n) || isNaN(v) || v === 0) return alert('Enter valid moles and volume (L)');
+  const M = n / v;
+  const out = document.getElementById('conc_output');
+  out.style.display = 'block';
+  out.innerText = `Molarity: ${M.toPrecision(6)} mol·L⁻¹`;
+}
+
+function calcEmpiricalFromFormula(){
+  const f = document.getElementById('emp_formula').value.trim();
+  if(!f) return alert('Enter a molecular formula');
+  try{
+    const comp = parseFormula(f);
+    const counts = Object.values(comp).map(x=>x|0);
+    const g = gcdArray(counts);
+    const emp = Object.keys(comp).map(el => el + ((comp[el]/g) !== 1 ? (comp[el]/g) : '')).join('');
+    const out=document.getElementById('emp_output'); out.style.display='block';
+    out.innerHTML = `Empirical formula: <strong>${emp}</strong> (from ${f})`;
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function calcEmpiricalFromPercent(){
+  const s = document.getElementById('emp_percent').value.trim();
+  if(!s) return alert('Enter percent composition (e.g. C:40;H:6.7;O:53.3)');
+  try{
+    const parts = s.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+    const arr = [];
+    parts.forEach(p=>{
+      const m = p.match(/^([A-Za-z][a-z]?)\s*[: ]\s*([\d.]+)$/);
+      if(m) arr.push({el:m[1],pct:parseFloat(m[2])});
+    });
+    if(!arr.length) return alert('Could not parse input');
+    const molesArr = arr.map(obj=>{
+      const el = PERIODIC.find(e=>e.sym===obj.el);
+      if(!el) throw new Error('Unknown element: '+obj.el);
+      const moles = obj.pct / el.mass;
+      return {el:obj.el,moles};
+    });
+    const mins = Math.min(...molesArr.map(x=>x.moles));
+    let ratios = molesArr.map(x => x.moles / mins);
+    function approximateRatios(r){
+      for(let m=1;m<=8;m++){
+        const candidate = r.map(x => Math.round(x*m));
+        if(candidate.every(v=>v>=1)){
+          const diffs = candidate.map((v,i)=>Math.abs(v - r[i]*m));
+          if(diffs.every(d=>d<0.25)) return {mul:m,nums:candidate};
+        }
+      }
+      return {mul:1,nums:r.map(v=>Math.round(v))};
+    }
+    const approx = approximateRatios(ratios);
+    const nums = approx.nums.map(n=>Math.max(1,n));
+    const g = gcdArray(nums);
+    const final = nums.map((n,i)=> ({el:molesArr[i].el,n:n/g}) );
+    const emp = final.map(o=> o.el + (o.n>1?o.n:'')).join('');
+    const out=document.getElementById('emp_output'); out.style.display='block';
+    out.innerHTML = `Empirical formula: <strong>${emp}</strong>`;
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function parseEquationUI(){
+  const eq = document.getElementById('eq_input').value.trim();
+  if(!eq) return alert('Enter a balanced equation');
+  try{
+    const reaction = parseEquation(eq);
+    const container = document.getElementById('stoich_dynamic');
+    container.innerHTML = '';
+    const rDiv = document.createElement('div');
+    rDiv.innerHTML = `<strong>Reactants detected:</strong>`;
+    container.appendChild(rDiv);
+    reaction.reactants.forEach((r,idx)=>{
+      const el = document.createElement('div');
+      el.style.display='flex'; el.style.gap='8px'; el.style.marginTop='8px';
+      el.innerHTML = `<div style="min-width:140px">${r.coeff} × ${r.formula}</div>
+        <input type="number" placeholder="Mass of ${r.formula} (g)" id="sto_mass_${idx}" />
+        <div style="min-width:120px;color:var(--muted);font-size:13px">Molar mass: ${(r.molarMass||0).toFixed(4)} g·mol⁻¹</div>`;
+      container.appendChild(el);
+    });
+    const pDiv = document.createElement('div'); pDiv.style.marginTop='10px';
+    pDiv.innerHTML = `<div style="margin-top:8px"><strong>Products:</strong>
+      <select id="sto_product_select">${reaction.products.map((p,i)=>`<option value="${i}">${p.coeff} × ${p.formula}</option>`).join('')}</select>
+      <button style="margin-left:8px" onclick="computeStoichiometry()">Compute</button>
+    </div>`;
+    container.appendChild(pDiv);
+    window._parsedReaction = reaction;
+    document.getElementById('stoich_output').style.display='none';
+  }catch(e){
+    alert('Could not parse equation: '+e.message);
+  }
+}
+
+function parseEquation(eq){
+  let sides = eq.split(/->|=>|=/);
+  if(sides.length<2) throw new Error('Equation missing arrow ->');
+  const left = sides[0], right = sides.slice(1).join('->');
+  function parseSide(side){
+    const parts = side.split('+').map(s=>s.trim()).filter(Boolean);
+    return parts.map(p=>{
+      const m = p.match(/^(\d+)\s*(.+)$/);
+      const coeff = m? parseInt(m[1],10):1;
+      const formula = m? m[2].trim() : p;
+      const comp = parseFormula(formula);
+      const molarMass = molarMassFromComp(comp);
+      return {coeff,formula,comp,molarMass};
+    });
+  }
+  const reactants = parseSide(left);
+  const products = parseSide(right);
+  return {reactants,products};
+}
+
+function computeStoichiometry(){
+  const reaction = window._parsedReaction;
+  if(!reaction) return alert('No parsed reaction');
+  const molsAvailable = [];
+  for(let i=0;i<reaction.reactants.length;i++){
+    const val = parseFloat(document.getElementById('sto_mass_'+i).value);
+    const moles = isNaN(val)? 0 : (val / reaction.reactants[i].molarMass);
+    molsAvailable.push(moles);
+  }
+  const ratios = molsAvailable.map((m,i)=> m / reaction.reactants[i].coeff);
+  const limitingIndex = ratios.reduce((best,i,idx,arr)=> i < arr[best] ? idx : best, 0);
+  const limitingMolesOfReactant = molsAvailable[limitingIndex];
+  const limitingCoeff = reaction.reactants[limitingIndex].coeff;
+  const limitingMoles = limitingMolesOfReactant / limitingCoeff;
+  const prodIndex = parseInt(document.getElementById('sto_product_select').value,10);
+  const product = reaction.products[prodIndex];
+  const productMoles = limitingMoles * product.coeff;
+  const productMass = productMoles * product.molarMass;
+  const out = document.getElementById('stoich_output');
+  out.style.display='block';
+  out.innerHTML = `
+    Limiting reagent: <strong>${reaction.reactants[limitingIndex].formula}</strong><br/>
+    Moles of limiting reagent present: <strong>${molsAvailable[limitingIndex].toPrecision(6)}</strong> mol<br/>
+    Theoretical ${product.formula} produced: <strong>${productMass.toPrecision(6)}</strong> g (${productMoles.toPrecision(6)} mol)
+    <div style="margin-top:8px;font-size:13px;color:var(--muted)">You can now paste the theoretical mass into the Percent Yield section to calculate % yield.</div>
+</section>
+
+  `;
+}
+
+function calcPercentYield(){
+  const theo = parseFloat(document.getElementById('theoreticalMass').value);
+  const actual = parseFloat(document.getElementById('actualMass').value);
+  if(isNaN(theo) || isNaN(actual) || theo===0) return alert('Enter valid theoretical and actual masses');
+  const pct = (actual / theo) * 100;
+  const out = document.getElementById('yield_output'); out.style.display='block';
+  out.innerHTML = `Percent yield: <strong>${pct.toFixed(2)}%</strong>`;
+}
+
+function calcAtoms(){
+  const f = document.getElementById('aa_formula').value.trim();
+  const m = parseFloat(document.getElementById('aa_mass').value);
+  if(!f || isNaN(m)) return alert('Enter formula and mass');
+  try{
+    const comp = parseFormula(f);
+    const mm = molarMassFromComp(comp);
+    const n = m / mm;
+    const atoms = n * 6.02214076e23;
+    const out = document.getElementById('aa_output'); out.style.display='block';
+    out.innerHTML = `${m} g ${f} = <strong>${n.toExponential(6)}</strong> mol = <strong>${atoms.toExponential(6)}</strong> molecules/particles`;
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+['formulaInput','mm_input_formula','aa_formula','emp_formula'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('keydown', (e)=> { if(e.key==='Enter'){ if(id==='formulaInput') doMolarMass(); if(id==='mm_input_formula') calcMassToMoles(); if(id==='aa_formula') calcAtoms(); if(id==='emp_formula') calcEmpiricalFromFormula(); }});
+});
+
+document.querySelectorAll('.pt-grid').forEach(el=>el.style.maxHeight = '520px');
+</script>
+</body>
+</html>
